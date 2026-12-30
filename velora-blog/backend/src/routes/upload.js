@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { protect } from '../middleware/auth.js';
+const router = Router();
+const dir = path.resolve('uploads'); fs.mkdirSync(dir, { recursive: true });
+const storage = multer.diskStorage({ destination: dir, filename: (_req, file, cb) => cb(null, `${Date.now()}-${Math.round(Math.random()*1e9)}${path.extname(file.originalname).toLowerCase()}`) });
+const upload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: (_req, file, cb) => cb(null, ['image/jpeg','image/png','image/webp','image/gif'].includes(file.mimetype)) });
+router.post('/', protect, upload.single('image'), (req, res) => { if (!req.file) return res.status(400).json({ message: 'Choose a JPG, PNG, WEBP or GIF image under 5 MB.' }); res.status(201).json({ url: `/uploads/${req.file.filename}` }); });
+export default router;
